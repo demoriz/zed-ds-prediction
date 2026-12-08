@@ -23,6 +23,17 @@ Zed обратно на `prefix`/`suffix`, отправляет их в `/beta/c
 | `BIND_ADDR`         | нет         | `127.0.0.1:8080`                  | Адрес, который слушает прокси                |
 | `RUST_LOG`          | нет         | `zed_ds_prediction=info`          | Уровень логирования                          |
 
+Логи пишутся в `stderr`. По умолчанию выводится только строка о запуске —
+per-request записи доступны на уровне `debug`:
+
+```sh
+# подробный лог каждого FIM-запроса
+RUST_LOG=zed_ds_prediction=debug cargo run --release
+
+# полностью отключить логи
+RUST_LOG=off cargo run --release
+```
+
 Актуальные имена моделей смотрите в документации DeepSeek; при необходимости
 переопределите `DEEPSEEK_MODEL`.
 

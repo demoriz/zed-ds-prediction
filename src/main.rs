@@ -24,7 +24,7 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
-use tracing::{error, info, warn};
+use tracing::{debug, error, info, warn};
 use tracing_subscriber::EnvFilter;
 
 const DEFAULT_BIND_ADDR: &str = "127.0.0.1:8080";
@@ -85,6 +85,7 @@ async fn main() -> Result<()> {
                 .unwrap_or_else(|_| EnvFilter::new("zed_ds_prediction=info")),
         )
         .with_target(false)
+        .with_writer(std::io::stderr)
         .compact()
         .init();
 
@@ -204,7 +205,7 @@ async fn handle_completion(state: &AppState, body: &[u8]) -> Result<Response> {
         .with_context(|| format!("не удалось отправить запрос в DeepSeek ({url})"))?;
 
     let status = upstream_response.status();
-    info!(
+    debug!(
         incoming_model = %request.model.as_deref().unwrap_or("-"),
         prompt_bytes = request.prompt.len(),
         prefix_bytes = prefix_len,
