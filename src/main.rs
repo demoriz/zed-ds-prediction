@@ -79,11 +79,15 @@ struct CompletionRequest {
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    let log_filter = match env::var("ZDP_LOG") {
+        Ok(value) if !value.trim().is_empty() => {
+            EnvFilter::try_new(&value).with_context(|| format!("некорректный ZDP_LOG: {value}"))?
+        }
+        _ => EnvFilter::new("zed_ds_prediction=info"),
+    };
+
     tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| EnvFilter::new("zed_ds_prediction=info")),
-        )
+        .with_env_filter(log_filter)
         .with_target(false)
         .with_writer(std::io::stderr)
         .compact()
@@ -94,17 +98,17 @@ async fn main() -> Result<()> {
         .filter(|key| !key.trim().is_empty())
         .context("не задана переменная окружения DEEPSEEK_API_KEY")?;
 
-    let bind_addr = env::var("BIND_ADDR")
+    let bind_addr = env::var("ZDP_BIND_ADDR")
         .ok()
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_else(|| DEFAULT_BIND_ADDR.to_owned());
 
-    let base_url = env::var("DEEPSEEK_BASE_URL")
+    let base_url = env::var("ZDP_BASE_URL")
         .ok()
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_else(|| DEFAULT_BASE_URL.to_owned());
 
-    let model = env::var("DEEPSEEK_MODEL")
+    let model = env::var("ZDP_MODEL")
         .ok()
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_else(|| DEFAULT_MODEL.to_owned());
@@ -129,7 +133,7 @@ async fn main() -> Result<()> {
         .route("/", get(health))
         .route("/health", get(health))
         .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
-        .with_state(state);
+        .with_state(state.clone());
 
     let listener = tokio::net::TcpListener::bind(&bind_addr)
         .await
@@ -137,8 +141,8 @@ async fn main() -> Result<()> {
 
     info!(
         addr = %bind_addr,
-        model = %env::var("DEEPSEEK_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_owned()),
-        upstream = %env::var("DEEPSEEK_BASE_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.to_owned()),
+        model = %state.config.model,
+        upstream = %state.config.base_url,
         "zed deepseek proxy запущен"
     );
 

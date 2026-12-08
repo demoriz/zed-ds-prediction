@@ -15,27 +15,27 @@ Zed обратно на `prefix`/`suffix`, отправляет их в `/beta/c
 
 ## Переменные окружения
 
-| Переменная          | Обязательна | По умолчанию                      | Назначение                                   |
-| ------------------- | ----------- | --------------------------------- | -------------------------------------------- |
-| `DEEPSEEK_API_KEY`  | да          | —                                 | Ключ DeepSeek                                |
-| `DEEPSEEK_MODEL`    | нет         | `deepseek-flash`                  | Модель, которую прокси передаёт в DeepSeek   |
-| `DEEPSEEK_BASE_URL` | нет         | `https://api.deepseek.com/beta`   | Базовый URL FIM API                          |
-| `BIND_ADDR`         | нет         | `127.0.0.1:8080`                  | Адрес, который слушает прокси                |
-| `RUST_LOG`          | нет         | `zed_ds_prediction=info`          | Уровень логирования                          |
+| Переменная         | Обязательна | По умолчанию                    | Назначение                                 |
+| ------------------ | ----------- | ------------------------------- | ------------------------------------------ |
+| `DEEPSEEK_API_KEY` | да          | —                               | Ключ DeepSeek                              |
+| `ZDP_MODEL`        | нет         | `deepseek-flash`                | Модель, которую прокси передаёт в DeepSeek |
+| `ZDP_BASE_URL`     | нет         | `https://api.deepseek.com/beta` | Базовый URL FIM API                        |
+| `ZDP_BIND_ADDR`    | нет         | `127.0.0.1:8080`                | Адрес, который слушает прокси              |
+| `ZDP_LOG`          | нет         | `zed_ds_prediction=info`        | Уровень логирования                        |
 
 Логи пишутся в `stderr`. По умолчанию выводится только строка о запуске —
 per-request записи доступны на уровне `debug`:
 
 ```sh
 # подробный лог каждого FIM-запроса
-RUST_LOG=zed_ds_prediction=debug cargo run --release
+ZDP_LOG=zed_ds_prediction=debug cargo run --release
 
 # полностью отключить логи
-RUST_LOG=off cargo run --release
+ZDP_LOG=off cargo run --release
 ```
 
 Актуальные имена моделей смотрите в документации DeepSeek; при необходимости
-переопределите `DEEPSEEK_MODEL`.
+переопределите `ZDP_MODEL`.
 
 ## Запуск
 
