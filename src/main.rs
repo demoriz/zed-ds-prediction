@@ -1,9 +1,14 @@
 //! Локальный прокси между Zed (edit predictions, провайдер
 //! `open_ai_compatible_api`) и FIM Completion API DeepSeek.
 //!
-//! Zed форматирует промпт под выбранный `prompt_format`. Для DeepSeek это
+//! Zed форматирует промпт под выбранный `prompt_format`. Рекомендуемый формат —
+//! `sweep`: в нём Zed добавляет в промпт контекст последних действий (недавние
+//! правки), поэтому предсказания точнее, а `prompt`/`suffix` приходят отдельными
+//! полями, как их и ждёт DeepSeek.
+//!
+//! Для `deepseek_coder` Zed присылает промпт с FIM-разметкой
 //! `<｜fim▁begin｜>prefix<｜fim▁hole｜>suffix<｜fim▁end｜>`. Этот сервер
-//! распаковывает такой промпт обратно в `prompt`/`suffix`, отправляет их в
+//! распаковывает такую разметку обратно в `prompt`/`suffix`, отправляет их в
 //! `https://api.deepseek.com/beta/completions` и возвращает ответ Zed в
 //! формате OpenAI text completion.
 
@@ -38,8 +43,8 @@ const FIM_HOLE: &str = "<｜fim▁hole｜>";
 const FIM_END: &str = "<｜fim▁end｜>";
 
 /// Маркеры других поддерживаемых Zed FIM-форматов. Если они встретились,
-/// значит в настройках Zed выбран не `deepseek_coder`, и промпт нельзя
-/// корректно разобрать.
+/// значит в настройках Zed выбран формат, несовместимый с прокси, и промпт
+/// нельзя корректно разобрать.
 const OTHER_FIM_MARKERS: &[&str] = &[
     "<fim_prefix>",
     "<|fim_prefix|>",
@@ -265,7 +270,7 @@ fn split_prompt(prompt: &str, explicit_suffix: Option<&str>) -> (String, String)
             warn!(
                 marker = %marker,
                 "в промпте найден маркер другого FIM-формата; укажите в Zed \
-                 \"prompt_format\": \"deepseek_coder\""
+                 \"prompt_format\": \"sweep\" (или \"deepseek_coder\")"
             );
             break;
         }

@@ -4,23 +4,27 @@
 
 A tiny local proxy between [Zed](https://zed.dev) and the DeepSeek FIM Completion API.
 
-With the `open_ai_compatible_api` provider, Zed sends the FIM prompt formatted for the
-selected `prompt_format`. For DeepSeek that format is:
+With the `open_ai_compatible_api` provider, Zed formats the prompt for the selected
+`prompt_format`. The recommended format is `sweep`: Zed adds context from recent actions
+(recent edits) to the prompt, which makes predictions more accurate, and sends `prompt`
+and `suffix` as separate fields — exactly what DeepSeek expects. The proxy forwards them
+to `/beta/completions` and returns the response in the OpenAI text completion format
+unchanged.
+
+If `deepseek_coder` is selected, Zed sends the prompt with FIM markup:
 
 ```
 <｜fim▁begin｜>prefix<｜fim▁hole｜>suffix<｜fim▁end｜>
 ```
 
-DeepSeek, however, expects `prompt` and `suffix` as separate fields. The proxy unpacks
-Zed's prompt back into `prefix`/`suffix`, forwards them to `/beta/completions`, and
-returns the response in the OpenAI text completion format unchanged.
+The proxy unpacks that markup back into `prefix`/`suffix` and forwards it to
+`/beta/completions` as well.
 
 ## Stop tokens
 
-Zed sends stop tokens matching the selected `prompt_format`: FIM markers for
-`deepseek_coder`, and `<|file_sep|>` plus `</s>` for `sweep`. The proxy passes them to
-DeepSeek unchanged and, as a safety net, appends `<｜fim▁end｜>` if the client did not
-include it.
+Zed sends stop tokens matching the selected `prompt_format`: `<|file_sep|>` and `</s>`
+for `sweep`, FIM markers for `deepseek_coder`. The proxy passes them to DeepSeek
+unchanged and, as a safety net, appends `<｜fim▁end｜>` if the client did not include it.
 
 ## Environment variables
 
@@ -79,8 +83,9 @@ In `settings.json`:
 }
 ```
 
-`prompt_format` must be `deepseek_coder` — it is what lets the proxy split the prompt
-into prefix and suffix.
+`prompt_format` must be `sweep` — in this format Zed adds context from recent actions
+(recent edits) to the prompt, which makes predictions more accurate, and sends `prompt`
+and `suffix` as separate fields.
 
 If Zed asks for an API key for this provider, you can enter anything: the proxy does not
 check incoming authorization, and the DeepSeek key is taken from the environment.
