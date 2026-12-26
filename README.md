@@ -1,5 +1,7 @@
 # zed-ds-prediction
 
+[English version](README_en.md)
+
 Маленький локальный прокси между [Zed](https://zed.dev) и FIM Completion API DeepSeek.
 
 Zed с провайдером `open_ai_compatible_api` отправляет FIM-промпт уже размеченным под
@@ -13,6 +15,12 @@ DeepSeek же ждёт `prompt` и `suffix` отдельными полями. �
 Zed обратно на `prefix`/`suffix`, отправляет их в `/beta/completions` и возвращает
 ответ в формате OpenAI text completion без изменений.
 
+## Стоп-токены
+
+Zed присылает стоп-токены под выбранный `prompt_format`: для `deepseek_coder` это
+FIM-маркеры, для `sweep` — `<|file_sep|>` и `</s>`. Прокси передаёт их в DeepSeek
+без изменений и на всякий случай добавляет `<｜fim▁end｜>`, если клиент его не указал.
+
 ## Переменные окружения
 
 | Переменная         | Обязательна | По умолчанию                    | Назначение                                 |
@@ -24,7 +32,8 @@ Zed обратно на `prefix`/`suffix`, отправляет их в `/beta/c
 | `ZDP_LOG`          | нет         | `zed_ds_prediction=info`        | Уровень логирования                        |
 
 Логи пишутся в `stderr`. По умолчанию выводится только строка о запуске —
-per-request записи доступны на уровне `debug`:
+per-request записи доступны на уровне `debug` (в них есть тип промпта —
+`deepseek_fim`, `sweep` или `plain`, — стоп-токены и размеры prefix/suffix):
 
 ```sh
 # подробный лог каждого FIM-запроса
