@@ -74,6 +74,8 @@ struct CompletionRequest {
     #[serde(default)]
     stream: Option<bool>,
     #[serde(default)]
+    stop: Option<Vec<String>>,
+    #[serde(default)]
     model: Option<String>,
 }
 
@@ -170,6 +172,14 @@ async fn handle_completion(state: &AppState, body: &[u8]) -> Result<Response> {
     let request: CompletionRequest = serde_json::from_slice(body)
         .context("не удалось разобрать тело запроса как OpenAI completion")?;
 
+    let prompt_kind = if request.prompt.contains(FIM_BEGIN) {
+        "deepseek_fim"
+    } else if request.prompt.contains("<|file_sep|>") {
+        "sweep"
+    } else {
+        "plain"
+    };
+
     let (prefix, suffix) = split_prompt(&request.prompt, request.suffix.as_deref());
     let (prefix_len, suffix_len) = (prefix.len(), suffix.len());
 
@@ -190,8 +200,14 @@ async fn handle_completion(state: &AppState, body: &[u8]) -> Result<Response> {
     if request.stream == Some(true) {
         upstream_body["stream"] = json!(true);
     }
-    // Страховка: не отдавать маркер конца FIM в виде кода.
-    upstream_body["stop"] = json!([FIM_END]);
+    // Zed присылает стоп-токены под выбранный prompt_format: для
+    // deepseek_coder это FIM-маркеры, для sweep — <|file_sep|> и </s>.
+    // Уважаем их; FIM_END добавляем как страховку.
+    let mut stop_tokens = request.stop.unwrap_or_default();
+    if !stop_tokens.iter().any(|token| token == FIM_END) {
+        stop_tokens.push(FIM_END.to_owned());
+    }
+    upstream_body["stop"] = json!(stop_tokens);
 
     let url = format!(
         "{}/completions",
@@ -211,12 +227,14 @@ async fn handle_completion(state: &AppState, body: &[u8]) -> Result<Response> {
     let status = upstream_response.status();
     debug!(
         incoming_model = %request.model.as_deref().unwrap_or("-"),
+        prompt_kind = prompt_kind,
         prompt_bytes = request.prompt.len(),
         prefix_bytes = prefix_len,
         suffix_bytes = suffix_len,
+        stop_tokens = ?upstream_body["stop"],
         upstream_status = status.as_u16(),
         elapsed_ms = started.elapsed().as_millis() as u64,
-        "FIM-запрос проксирован"
+        "запрос проксирован"
     );
 
     let mut builder = Response::builder()
