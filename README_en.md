@@ -71,8 +71,9 @@ In `settings.json`:
     "open_ai_compatible_api": {
       "api_url": "http://127.0.0.1:8080/v1/completions",
       "model": "deepseek-flash",
-      "prompt_format": "deepseek_coder",
-      "max_output_tokens": 512
+      "prompt_format": "sweep",
+      "max_output_tokens": 512,
+      "prediction_debounce": 150
     }
   }
 }
